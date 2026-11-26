@@ -115,6 +115,11 @@ var SUPABASE_KEY = "sb_publishable_Vla_hMPIlRl46MNPSrhdgA_ouae6ycI";
 var MANAGE_URL = SUPABASE_URL + "/functions/v1/manage-users";
 var db = null;
 try{ db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }catch(e){ db = null; }
+/* عميل زائر بلا جلسة لمذكرات الورشة ودليل الأصناف: قراءتهما مسموحة للزوار فقط،
+   فلو استخدمنا عميل الجلسة بعد تسجيل الدخول يتحول الدور إلى authenticated وتُرفض القراءة،
+   فتختفي المذكرات. هذا العميل يرسل المفتاح العام فقط فيبقى الدور anon دائما. */
+var dbAnon = null;
+try{ dbAnon = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }); }catch(e){ dbAnon = null; }
 /* الجلسة مشتركة مع تطبيق متابعة طلبات الشراء على نفس النطاق: لو مسجّل دخول هناك،
    اللوحة تعرض طلبات الشراء مباشرة من غير دخول جديد */
 var $ = function(id){ return document.getElementById(id); };
@@ -153,16 +158,18 @@ function stageLine(r){
 }
 
 async function loadCatalogCount(){
-  if(!db) return;
+  var c = dbAnon || db;
+  if(!c) return;
   try{
-    var res = await db.from("item_catalog").select("id", {count:"exact", head:true});
+    var res = await c.from("item_catalog").select("id", {count:"exact", head:true});
     if(!res.error && typeof res.count === "number") $("statCatalog").textContent = res.count;
   }catch(e){ /* يبقى — */ }
 }
 async function loadMemos(){
-  if(!db) return;
+  var c = dbAnon || db;
+  if(!c) return;
   try{
-    var res = await db.from("workshop_memos").select("*").order("request_date", {ascending:false});
+    var res = await c.from("workshop_memos").select("*").order("request_date", {ascending:false});
     if(res.error) throw res.error;
     var memos = res.data || [];
     $("statMemos").textContent = memos.length;
