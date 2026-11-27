@@ -54,6 +54,7 @@ input{width:100%;border:1.5px solid #d7dee6;border-radius:10px;padding:10px 12px
 <div class="links">
 <a class="btn" href="https://saber1457.github.io/purchase-requests/" target="_blank" rel="noopener">متابعة طلبات الشراء</a>
 <a class="btn ghost" href="https://saber1457.github.io/workshop-purchase-requests/" target="_blank" rel="noopener">طلبات ورشة أعمال الصاج</a>
+<button type="button" class="btn ghost" id="copyLinkBtn" style="font-family:inherit;cursor:pointer">🔗 نسخ رابط التطبيق</button>
 </div>
 </header>
 <p class="sync-status" id="syncStatus">جاري التحميل…</p>
@@ -300,6 +301,23 @@ async function init(){
   $("loginForm").addEventListener("submit", handleLogin);
   $("logoutBtn").addEventListener("click", handleLogout);
   $("refreshBtn").addEventListener("click", function(){ refreshAll(false); });
+  $("copyLinkBtn").addEventListener("click", async function(){
+    var url = window.location.href;
+    var done = function(){
+      var b = $("copyLinkBtn"); var t = b.textContent;
+      b.textContent = "✓ تم نسخ الرابط";
+      setTimeout(function(){ b.textContent = t; }, 2000);
+    };
+    try{ await navigator.clipboard.writeText(url); done(); }
+    catch(e){
+      var ta = document.createElement("textarea");
+      ta.value = url; ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e2){ setSync("تعذّر النسخ التلقائي — انسخ الرابط من شريط العنوان.", false); }
+      document.body.removeChild(ta);
+    }
+  });
   if(!db){ setSync("تعذّر تحميل مكتبة Supabase.", false); return; }
   try{
     var s = await db.auth.getSession();
